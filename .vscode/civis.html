@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Citizen Report</title>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+  <div class="container">
+    <h2>Report an Issue</h2>
+    <form id="reportForm">
+      <input type="text" placeholder="Your Name" required />
+      <input type="text" placeholder="Location" required />
+      <select required>
+        <option value="">Select Category</option>
+        <option value="sanitation">Sanitation</option>
+        <option value="public-works">Public Works</option>
+        <option value="road-safety">Road Safety</option>
+      </select>
+      <textarea placeholder="Describe the issue..." required></textarea>
+      <input type="file" accept="image/*" />
+      <button type="submit">Submit Report</button>
+    </form>
+
+    <div id="statusUpdates">
+      <h3>Notifications</h3>
+      <ul>
+        <li>📩 Confirmation: Report Received</li>
+        <li>🕒 Acknowledged by Team</li>
+        <li>✅ Resolved</li>
+      </ul>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+  <div class="container">
+    <h2>Admin Dashboard</h2>
+
+    <div class="filters">
+      <select id="categoryFilter">
+        <option value="">Filter by Category</option>
+        <option value="sanitation">Sanitation</option>
+        <option value="public-works">Public Works</option>
+        <option value="road-safety">Road Safety</option>
+      </select>
+      <select id="priorityFilter">
+        <option value="">Filter by Priority</option>
+        <option>Low</option>
+        <option>Medium</option>
+        <option>High</option>
+      </select>
+    </div>
+
+    <div id="reportsList">
+      <!-- Simulated reports list -->
+      <div class="report-card">
+        <p><strong>User:</strong> Anish</p>
+        <p><strong>Category:</strong> Sanitation</p>
+        <p><strong>Location:</strong> Sector 21</p>
+        <p><strong>Status:</strong> In Progress</p>
+        <button>Mark Resolved</button>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f4f4;
+  margin: 0;
+  padding: 20px;
+}
+.container {
+  max-width: 600px;
+  margin: auto;
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+}
+input, select, textarea, button {
+  display: block;
+  width: 100%;
+  margin-bottom: 15px;
+  padding: 10px;
+  border-radius: 4px;
+}
+button {
+  background-color: #007bff;
+  color: white;
+  border: none;
+}
+button:hover {
+  background-color: #0056b3;
+}
+.report-card {
+  background: #e9ecef;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+}
+.filters {
+  margin-bottom: 20px;
+}
+#statusUpdates ul {
+  list-style-type: none;
+  padding: 0;
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const form = document.getElementById('reportForm');
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      alert('✅ Report submitted! Confirmation sent.');
+      // Simulate acknowledgment and resolution
+      setTimeout(() => alert('👀 Acknowledged by municipal staff.'), 2000);
+      setTimeout(() => alert('✅ Issue resolved. Thank you!'), 5000);
+    });
+  }
+
+  const resolveButtons = document.querySelectorAll('.report-card button');
+  resolveButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      button.parentElement.querySelector('p:nth-child(4)').innerText = "Status: Resolved";
+      button.disabled = true;
+    });
+  });
+});

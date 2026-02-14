@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classic Civic Portal</title>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Three.js + Vanta.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vanta/dist/vanta.net.min.js"></script>
+  <!-- Ionicons -->
+  <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+  <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Lato',sans-serif;color:#333;overflow-x:hidden;background:#f5f5f5;}
+    #bg{position:fixed;width:100vw;height:100vh;z-index:-1;opacity:0.7;}
+    header{text-align:center;padding:2rem;background:#2c3e50;color:white;box-shadow:0 2px 10px rgba(0,0,0,0.1);}
+    header h1{font-family:'Merriweather',serif;font-size:2.2rem;margin:0;}
+    .card{background:white;border:1px solid #e0e0e0;border-radius:8px;padding:2rem;margin:2rem auto;
+      max-width:600px;box-shadow:0 4px 6px rgba(0,0,0,0.1);}
+    .card h2{font-family:'Merriweather',serif;margin-bottom:1rem;color:#2c3e50;border-bottom:2px solid #e67e22;padding-bottom:0.5rem;}
+    textarea, select, input, button{width:100%;padding:1rem;border-radius:4px;margin:0.7rem 0;background:#f9f9f9;
+      border:1px solid #ddd;color:#333;font-size:1rem;font-family:'Lato',sans-serif;}
+    .btn{cursor:pointer;background:#3498db;color:white;border:none;font-weight:bold;transition:all 0.3s;}
+    .btn:hover{background:#2980b9;transform:translateY(-2px);box-shadow:0 4px 8px rgba(0,0,0,0.1);}
+    .btn-secondary{background:#95a5a6;}
+    .btn-secondary:hover{background:#7f8c8d;}
+    .btn-success{background:#27ae60;}
+    .btn-success:hover{background:#219653;}
+    .btn-warning{background:#e67e22;}
+    .btn-warning:hover{background:#d35400;}
+    .hidden{display:none;}
+    .upload{margin-top:1rem;}
+    .upload label{display:block;margin-bottom:0.5rem;font-weight:bold;}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem;}
+    .location-section{margin:1rem 0;padding:1rem;background:#f9f9f9;border-radius:4px;border:1px solid #ddd;}
+    .camera-preview{width:100%;height:200px;background:#eee;border:2px dashed #ccc;margin:1rem 0;display:flex;align-items:center;justify-content:center;color:#777;}
+    .captured-media{width:100%;margin-top:1rem;display:none;}
+    .report{padding:1rem;margin:1rem 0;background:#f9f9f9;border-radius:4px;border-left:4px solid #3498db;}
+    .report.resolved{border-left-color:#27ae60;}
+    .status-message{padding:1rem;margin:1rem 0;border-radius:4px;text-align:center;}
+    .status-success{background:#d4edda;color:#155724;border:1px solid #c3e6cb;}
+    .status-error{background:#f8d7da;color:#721c24;border:1px solid #f5c6cb;}
+    .status-info{background:#d1ecf1;color:#0c5460;border:1px solid #bee5eb;}
+    .media-container{margin-top:1rem;}
+    .media-container img,.media-container video,.media-container audio{max-width:100%;margin-top:0.5rem;border-radius:4px;}
+    .admin-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;}
+    @media(max-width:768px){.grid{grid-template-columns:1fr;}}
+    footer{text-align:center;padding:2rem;color:#7f8c8d;font-size:0.9rem;}
+  </style>
+</head>
+<body>
+<div id="bg"></div>
+
+<header><h1>🏛️ Classic Civic Portal</h1></header>
+
+<!-- PAGE 1: LOGIN -->
+<div id="page1" class="card">
+  <h2><ion-icon name="key-outline"></ion-icon> Login</h2>
+  <input type="email" id="email" placeholder="Enter Email">
+  <input type="password" id="password" placeholder="Enter Password">
+  <button class="btn" onclick="login()">Login</button>
+  <p style="text-align:center;margin-top:1rem;">No account? <a href="#" style="color:#3498db;" onclick="gotoPage(2)">Create New</a></p>
+</div>
+
+<!-- PAGE 2: REGISTER -->
+<div id="page2" class="card hidden">
+  <h2><ion-icon name="person-add-outline"></ion-icon> Create Account</h2>
+  <input type="text" id="regName" placeholder="Enter Name">
+  <input type="email" id="regEmail" placeholder="Enter Email">
+  <input type="password" id="regPass" placeholder="Create Password">
+  <button class="btn" onclick="register()">Register</button>
+  <p style="text-align:center;margin-top:1rem;"><a href="#" style="color:#3498db;" onclick="gotoPage(1)">Back to Login</a></p>
+</div>
+
+<!-- PAGE 2.5: ROLE SELECTION -->
+<div id="page25" class="card hidden">
+  <h2><ion-icon name="people-outline"></ion-icon> Select Role</h2>
+  <button class="btn" onclick="selectRole('user')"><ion-icon name="person-outline"></ion-icon> I am a User</button>
+  <button class="btn" onclick="selectRole('admin')"><ion-icon name="shield-checkmark-outline"></ion-icon> I am an Admin</button>
+</div>
+
+<!-- PAGE 3: ISSUE REPORT -->
+<div id="page3" class="card hidden">
+  <h2><ion-icon name="alert-circle-outline"></ion-icon> Report Issue</h2>
+  
+  <div id="reportStatus"></div>
+  
+  <select id="issueType">
+    <option value="">Select Issue Type</option>
+    <option>Electricity</option>
+    <option>Water</option>
+    <option>Streetlight</option>
+    <option>Road</option>
+    <option>Waste Management</option>
+    <option>Other</option>
+  </select>
+  
+  <textarea id="issueDesc" placeholder="Describe the issue in detail..." rows="4"></textarea>
+  
+  <!-- Location Section -->
+  <div class="location-section">
+    <h3><ion-icon name="location-outline"></ion-icon> Location Details</h3>
+    <button class="btn-secondary" onclick="getLocation()"><ion-icon name="navigate-outline"></ion-icon> Get Current Location</button>
+    <p id="locationStatus" style="margin-top:0.5rem;">Location not yet retrieved</p>
+    <input type="text" id="manualLocation" placeholder="Or enter location manually (address, landmark, etc.)">
+  </div>
+  
+  <!-- Camera Section -->
+  <div class="camera-section">
+    <h3><ion-icon name="camera-outline"></ion-icon> Media Evidence</h3>
+    
+    <div class="camera-preview" id="cameraPreview">
+      <p>Camera feed will appear here</p>
+    </div>
+    
+    <div style="display: flex; gap: 10px;">
+      <button class="btn-secondary" onclick="initCamera()"><ion-icon name="videocam-outline"></ion-icon> Start Camera</button>
+      <button class="btn" onclick="capturePhoto()" id="captureBtn" disabled><ion-icon name="aperture-outline"></ion-icon> Capture Photo</button>
+    </div>
+    
+    <div class="upload">
+      <label>Or upload from device:</label>
+      <input type="file" id="fileUpload" accept="image/*,video/*,audio/*" multiple>
+    </div>
+    
+    <div id="capturedMedia" class="captured-media"></div>
+  </div>
+  
+  <button class="btn-success" onclick="finishReport()"><ion-icon name="paper-plane-outline"></ion-icon> Submit Report</button>
+  <button class="btn-secondary" onclick="gotoPage(25)"><ion-icon name="arrow-back-outline"></ion-icon> Back</button>
+</div>
+
+<!-- PAGE 4: ADMIN PORTAL -->
+<div id="page4" class="hidden">
+  <div class="card">
+    <div class="admin-header">
+      <h2><ion-icon name="settings-outline"></ion-icon> Admin Dashboard</h2>
+      <button class="btn-warning" onclick="logout()"><ion-icon name="log-out-outline"></ion-icon> Logout</button>
+    </div>
+    
+    <div id="adminStatus"></div>
+    
+    <h3><ion-icon name="list-outline"></ion-icon> Manage Reports</h3>
+    <div id="allReports"></div>
+  </div>
+  
+  <div class="card">
+    <h2><ion-icon name="stats-chart-outline"></ion-icon> Analytics</h2>
+    <div class="grid">
+      <canvas id="categoryChart"></canvas>
+      <canvas id="statusChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>Classic Civic Portal &copy; 2023 | Serving our community</p>
+</footer>
+
+<script>
+  // Background with more subtle effect
+  VANTA.NET({
+    el: "#bg",
+    mouseControls: true,
+    touchControls: true,
+    minHeight: 200,
+    minWidth: 200,
+    scale: 1.0,
+    scaleMobile: 1.0,
+    color: 0x3498db,
+    backgroundColor: 0xf5f5f5,
+    points: 9,
+    maxDistance: 15,
+    spacing: 15
+  });
+
+  // Page navigation
+  function gotoPage(n) {
+    document.querySelectorAll('.card, #page4').forEach(d => d.classList.add('hidden')); 
+    document.getElementById('page'+n).classList.remove('hidden');
+    
+    // Initialize camera when on report page
+    if (n === 3) {
+      setTimeout(initCamera, 500);
+    }
+    
+    // Update charts when on admin page
+    if (n === 4) {
+      setTimeout(updateCharts, 500);
+    }
+  }
+
+  // Mock "database"
+  let users = [];
+  let reports = [];
+  let currentLocation = null;
+  let stream = null;
+  let capturedMediaData = null;
+  let uploadedFiles = [];
+  let currentUser = null;
+  let userRole = null;
+
+  // Show status message
+  function showStatus(elementId, message, type) {
+    const statusEl = document.getElementById(elementId);
+    statusEl.innerHTML = `<div class="status-message status-${type}">${message}</div>`;
+    setTimeout(() => {
+      statusEl.innerHTML = '';
+    }, 5000);
+  }
+
+  // Login function
+  function login() {
+    const email = document.getElementById('email').value;
+    const pass = document.getElementById('password').value;
+    
+    if (!email || !pass) {
+      showStatus('reportStatus', 'Please enter both email and password', 'error');
+      return;
+    }
+    
+    const found = users.find(u => u.email === email && u.pass === pass);
+    if (found) { 
+      currentUser = found;
+      showStatus('reportStatus', 'Login successful! Redirecting...', 'success');
+      setTimeout(() => gotoPage(25), 1500);
+    } else { 
+      showStatus('reportStatus', 'Invalid credentials or user not registered.', 'error');
+    }
+  }
+
+  // Register function
+  function register() {
+    const name = document.getElementById('regName').value;
+    const email = document.getElementById('regEmail').value;
+    const pass = document.getElementById('regPass').value;
+    
+    if (!name || !email || !pass) {
+      showStatus('reportStatus', 'Please fill all fields!', 'error');
+      return;
+    }
+    
+    // Check if user already exists
+    if (users.find(u => u.email === email)) {
+      showStatus('reportStatus', 'User with this email already exists.', 'error');
+      return;
+    }
+    
+    users.push({name, email, pass});
+    showStatus('reportStatus', 'Account created successfully! Please login.', 'success');
+    setTimeout(() => gotoPage(1), 1500);
+  }
+
+  // Role selection
+  function selectRole(role) {
+    userRole = role;
+    if (role === 'user') {
+      gotoPage(3);
+    } else if (role === 'admin') {
+      gotoPage(4);
+      renderReports();
+    }
+  }
+
+  // Location functions
+  function getLocation() {
+    if (navigator.geolocation) {
+      document.getElementById('locationStatus').textContent = "Getting location...";
+      navigator.geolocation.getCurrentPosition(
+        showPosition, 
+        showError,
+        {enableHighAccuracy: true, timeout: 10000}
+      );
+    } else {
+      document.getElementById('locationStatus').textContent = "Geolocation is not supported by this browser.";
+    }
+  }
+
+  function showPosition(position) {
+    const lat = position.coords.latitude;
+    const lng = position.coords.longitude;
+    currentLocation = { lat, lng };
+    
+    // Use reverse geocoding (simulated here)
+    document.getElementById('locationStatus').textContent = 
+      `Location acquired: ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+    
+    // Simulate address lookup
+    setTimeout(() => {
+      document.getElementById('manualLocation').value = 
+        `Near ${Math.round(lat*1000)/1000}, ${Math.round(lng*1000)/1000}`;
+    }, 1000);
+  }
+
+  function showError(error) {
+    let message = "";
+    switch(error.code) {
+      case error.PERMISSION_DENIED:
+        message = "User denied the request for Geolocation.";
+        break;
+      case error.POSITION_UNAVAILABLE:
+        message = "Location information is unavailable.";
+        break;
+      case error.TIMEOUT:
+        message = "The request to get user location timed out.";
+        break;
+      case error.UNKNOWN_ERROR:
+        message = "An unknown error occurred.";
+        break;
+    }
+    document.getElementById('locationStatus').textContent = "Error: " + message;
+  }
+
+  // Camera functions
+  function initCamera() {
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ video: true })
+        .then(function(mediaStream) {
+          stream = mediaStream;
+          const cameraPreview = document.getElementById('cameraPreview');
+          cameraPreview.innerHTML = '<video style="width:100%;height:100%;object-fit:cover;" autoplay></video>';
+          cameraPreview.querySelector('video').srcObject = mediaStream;
+          document.getElementById('captureBtn').disabled = false;
+        })
+        .catch(function(error) {
+          console.error("Camera error: ", error);
+          document.getElementById('cameraPreview').innerHTML = 
+            '<p>Camera access denied or not available</p>';
+        });
+    } else {
+      alert("Your browser doesn't support camera access");
+    }
+  }
+
+  function capturePhoto() {
+    if (!stream) return;
+    
+    const video = document.querySelector('#cameraPreview video');
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    
+    // Convert to data URL
+    capturedMediaData = canvas.toDataURL('image/jpeg');
+    
+    // Display captured image
+    const capturedMediaDiv = document.getElementById('capturedMedia');
+    capturedMediaDiv.innerHTML = `
+      <h4>Captured Photo:</h4>
+      <img src="${capturedMediaData}" style="max-width:100%; border-radius:4px;">
+    `;
+    capturedMediaDiv.style.display = 'block';
+    
+    // Stop camera stream
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+
+  // File upload handling
+  document.getElementById('fileUpload').addEventListener('change', function(e) {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    
+    uploadedFiles = Array.from(files);
+    const capturedMediaDiv = document.getElementById('capturedMedia');
+    capturedMediaDiv.innerHTML = '<h4>Uploaded Files:</h4>';
+    
+    uploadedFiles.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        if (file.type.startsWith('image/')) {
+          capturedMediaDiv.innerHTML += `
+            <div class="media-container">
+              <p>${file.name}</p>
+              <img src="${e.target.result}" style="max-width:100%; border-radius:4px;">
+            </div>`;
+        } else if (file.type.startsWith('video/')) {
+          capturedMediaDiv.innerHTML += `
+            <div class="media-container">
+              <p>${file.name}</p>
+              <video controls style="max-width:100%;">
+                <source src="${e.target.result}" type="${file.type}">
+              </video>
+            </div>`;
+        } else if (file.type.startsWith('audio/')) {
+          capturedMediaDiv.innerHTML += `
+            <div class="media-container">
+              <p>${file.name}</p>
+              <audio controls style="width:100%;">
+                <source src="${e.target.result}" type="${file.type}">
+              </audio>
+            </div>`;
+        } else {
+          capturedMediaDiv.innerHTML += `
+            <div class="media-container">
+              <p>${file.name} (Unsupported format)</p>
+            </div>`;
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+    
+    capturedMediaDiv.style.display = 'block';
+  });
+
+  // Reset form function
+  function resetReportForm() {
+    document.getElementById('issueType').value = "";
+    document.getElementById('issueDesc').value = "";
+    document.getElementById('manualLocation').value = "";
+    document.getElementById('locationStatus').textContent = "Location not yet retrieved";
+    document.getElementById('capturedMedia').innerHTML = "";
+    document.getElementById('capturedMedia').style.display = "none";
+    document.getElementById('cameraPreview').innerHTML = "<p>Camera feed will appear here</p>";
+    
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+      stream = null;
+    }
+    
+    currentLocation = null;
+    capturedMediaData = null;
+    uploadedFiles = [];
+    document.getElementById('fileUpload').value = "";
+    document.getElementById('captureBtn').disabled = true;
+  }
+
+  // Reports
+  function finishReport() {
+    const issue = document.getElementById('issueType').value;
+    const desc = document.getElementById('issueDesc').value.trim();
+    const manualLocation = document.getElementById('manualLocation').value;
+    
+    if (!issue || !desc) {
+      showStatus('reportStatus', 'Please select issue type and provide a description.', 'error');
+      return;
+    }
+    
+    const locationText = manualLocation || 
+      (currentLocation ? `${currentLocation.lat.toFixed(4)}, ${currentLocation.lng.toFixed(4)}` : "Not Provided");
+    
+    const report = {
+      description: desc,
+      category: issue,
+      location: locationText,
+      status: "Submitted",
+      media: capturedMediaData,
+      files: uploadedFiles,
+      timestamp: new Date().toLocaleString(),
+      user: currentUser ? currentUser.name : "Anonymous"
+    };
+    
+    reports.push(report); 
+    renderReports(); 
+    updateCharts();
+    
+    showStatus('reportStatus', 'Report submitted successfully! Thank you for your contribution.', 'success');
+    
+    // Reset form after successful submission
+    setTimeout(() => {
+      resetReportForm();
+    }, 2000);
+  }
+
+  function resolveReport(i) {
+    reports[i].status = "Resolved";
+    renderReports();
+    updateCharts();
+    showStatus('adminStatus', 'Report marked as resolved successfully.', 'success');
+  }
+  
+  function deleteReport(i) {
+    reports.splice(i, 1);
+    renderReports();
+    updateCharts();
+    showStatus('adminStatus', 'Report deleted successfully.', 'success');
+  }
+  
+  function renderReports() {
+    let allHtml = "";
+    if (reports.length === 0) {
+      allHtml = "<p>No reports submitted yet</p>";
+    } else {
+      reports.forEach((r, i) => {
+        allHtml += `
+          <div class="report ${r.status === 'Resolved' ? 'resolved' : ''}">
+            <p><strong>${r.description}</strong></p>
+            <p><small>Category: ${r.category} | Location: ${r.location}</small></p>
+            <p><small>Submitted by: ${r.user} on ${r.timestamp}</small></p>
+            <p>Status: <strong>${r.status}</strong></p>
+            ${r.media ? '<p><small>Photo evidence included</small></p>' : ''}
+            ${r.files && r.files.length > 0 ? `<p><small>${r.files.length} file(s) attached</small></p>` : ''}
+            <div style="display: flex; gap: 10px; margin-top: 10px;">
+              <button class="btn-success" onclick="resolveReport(${i})"><ion-icon name="checkmark-outline"></ion-icon> Resolve</button>
+              <button class="btn-warning" onclick="deleteReport(${i})"><ion-icon name="trash-outline"></ion-icon> Delete</button>
+            </div>
+          </div>`;
+      });
+    }
+    document.getElementById('allReports').innerHTML = allHtml;
+  }
+  
+  let categoryChart, statusChart;
+  function updateCharts() {
+    const categories = {}, statuses = {Submitted: 0, Resolved: 0};
+    reports.forEach(r => {
+      categories[r.category] = (categories[r.category] || 0) + 1;
+      statuses[r.status]++;
+    });
+    
+    if (categoryChart) categoryChart.destroy();
+    categoryChart = new Chart(document.getElementById('categoryChart'), {
+      type: 'pie',
+      data: {
+        labels: Object.keys(categories),
+        datasets: [{
+          data: Object.values(categories),
+          backgroundColor: ["#3498db", "#e74c3c", "#2ecc71", "#f39c12", "#9b59b6", "#1abc9c"]
+        }]
+      },
+      options: {
+        plugins: {
+          title: {
+            display: true,
+            text: 'Issues by Category'
+          }
+        }
+      }
+    });
+    
+    if (statusChart) statusChart.destroy();
+    statusChart = new Chart(document.getElementById('statusChart'), {
+      type: 'bar',
+      data: {
+        labels: Object.keys(statuses),
+        datasets: [{
+          data: Object.values(statuses),
+          backgroundColor: ["#f39c12", "#27ae60"]
+        }]
+      },
+      options: {
+        plugins: {
+          legend: {display: false},
+          title: {
+            display: true,
+            text: 'Report Status'
+          }
+        }
+      }
+    });
+  }
+  
+  // Logout function
+  function logout() {
+    currentUser = null;
+    userRole = null;
+    gotoPage(1);
+    showStatus('reportStatus', 'You have been logged out successfully.', 'info');
+  }
+
+  // Initialize the page
+  gotoPage(1);
+</script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Civic Portal 3D</title>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Three.js + Vanta.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vanta/dist/vanta.net.min.js"></script>
+
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Poppins',sans-serif;color:white;overflow-x:hidden;background:#0d0d0d;}
+    #bg{position:fixed;width:100vw;height:100vh;z-index:-1;}
+    header{text-align:center;padding:2rem;font-family:'Orbitron',sans-serif;}
+    header h1{font-size:2rem;background:linear-gradient(90deg,#ff4d4d,#ffcc00,#00e5ff);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:glow 3s infinite linear;}
+    @keyframes glow{0%{filter:drop-shadow(0 0 5px #ff4d4d);}50%{filter:drop-shadow(0 0 20px #00e5ff);}100%{filter:drop-shadow(0 0 5px #ffcc00);}}
+    .card{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.2);border-radius:20px;padding:2rem;margin:2rem auto;
+      max-width:600px;backdrop-filter:blur(15px);box-shadow:0 0 25px rgba(0,229,255,0.2);}
+    .card h2{font-family:'Orbitron',sans-serif;margin-bottom:1rem;color:#ffcc00;}
+    textarea, select, input, button{width:100%;padding:1rem;border-radius:12px;margin:0.7rem 0;background:rgba(255,255,255,0.08);
+      border:none;color:white;font-size:1rem;}
+    .btn{cursor:pointer;background:linear-gradient(90deg,#ff4d4d,#00e5ff);box-shadow:0 0 20px rgba(0,229,255,0.7);}
+    .btn:hover{transform:scale(1.05);box-shadow:0 0 35px rgba(255,204,0,0.9);}
+    .hidden{display:none;}
+    .upload{margin-top:1rem;}
+    .upload label{display:block;margin-bottom:0.5rem;}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem;}
+    @media(max-width:768px){.grid{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+<div id="bg"></div>
+
+<header><h1>🚀 Futuristic Civic Portal</h1></header>
+
+<!-- PAGE 1: LOGIN -->
+<div id="page1" class="card">
+  <h2>🔑 Login</h2>
+  <input type="email" id="email" placeholder="Enter Email">
+  <input type="password" id="password" placeholder="Enter Password">
+  <button class="btn" onclick="login()">Login</button>
+  <p style="text-align:center;margin-top:1rem;">No account? <a href="#" style="color:#00e5ff;" onclick="gotoPage(2)">Create New</a></p>
+</div>
+
+<!-- PAGE 2: REGISTER -->
+<div id="page2" class="card hidden">
+  <h2>🆕 Create Account</h2>
+  <input type="text" id="regName" placeholder="Enter Name">
+  <input type="email" id="regEmail" placeholder="Enter Email">
+  <input type="password" id="regPass" placeholder="Create Password">
+  <button class="btn" onclick="register()">Register</button>
+  <p style="text-align:center;margin-top:1rem;"><a href="#" style="color:#00e5ff;" onclick="gotoPage(1)">Back to Login</a></p>
+</div>
+
+<!-- PAGE 2.5: ROLE SELECTION -->
+<div id="page25" class="card hidden">
+  <h2>👤 Select Role</h2>
+  <button class="btn" onclick="gotoPage(3)">I am a User</button>
+  <button class="btn" onclick="gotoPage(4)">I am an Admin</button>
+</div>
+
+<!-- PAGE 3: ISSUE REPORT -->
+<div id="page3" class="card hidden">
+  <h2>⚡ Report Issue</h2>
+  <select id="issueType">
+    <option value="">Select Issue</option>
+    <option>Electricity</option>
+    <option>Water</option>
+    <option>Streetlight</option>
+    <option>Road</option>
+  </select>
+  <textarea id="issueDesc" placeholder="Describe the issue..."></textarea>
+  
+  <div class="upload">
+    <label>Upload Image:</label>
+    <input type="file" accept="image/*">
+  </div>
+  <div class="upload">
+    <label>Upload Video:</label>
+    <input type="file" accept="video/*">
+  </div>
+  <div class="upload">
+    <label>Upload Voice Note:</label>
+    <input type="file" accept="audio/*">
+  </div>
+  
+  <button class="btn" onclick="finishReport()">Submit Report</button>
+</div>
+
+<!-- PAGE 4: ADMIN PORTAL -->
+<div id="page4" class="hidden">
+  <div class="container">
+    <div class="card">
+      <h2>🛠 Manage Reports</h2>
+      <div id="allReports"></div>
+    </div>
+    <div class="card">
+      <h2>📊 Analytics</h2>
+      <div class="grid">
+        <canvas id="categoryChart"></canvas>
+        <canvas id="statusChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Background
+  VANTA.NET({el:"#bg",mouseControls:true,touchControls:true,minHeight:200,minWidth:200,scale:1.0,scaleMobile:1.0,
+    color:0xff4d4d,backgroundColor:0x0d0d0d,points:12,maxDistance:22,spacing:18});
+
+  // Page navigation
+  function gotoPage(n){document.querySelectorAll('body > div').forEach(d=>d.classList.add('hidden')); 
+    document.getElementById('page'+n).classList.remove('hidden'); }
+
+  // Mock "database"
+  let users=[];
+
+  function login(){
+    const email=document.getElementById('email').value;
+    const pass=document.getElementById('password').value;
+    const found=users.find(u=>u.email===email && u.pass===pass);
+    if(found){ alert("Login successful!"); gotoPage(25); }
+    else{ alert("Invalid credentials or user not registered."); }
+  }
+
+  function register(){
+    const name=document.getElementById('regName').value;
+    const email=document.getElementById('regEmail').value;
+    const pass=document.getElementById('regPass').value;
+    if(!name||!email||!pass) return alert("Fill all fields!");
+    users.push({name,email,pass});
+    alert("Account created! Please login.");
+    gotoPage(1);
+  }
+
+  // Reports
+  let reports=[];
+  function finishReport(){
+    const issue=document.getElementById('issueType').value;
+    const desc=document.getElementById('issueDesc').value.trim();
+    if(!issue||!desc) return alert("Please select issue type and description.");
+    const report={description:desc,category:issue,location:"Not Provided",status:"Submitted"};
+    reports.push(report); renderReports(); updateCharts();
+    alert("Report Submitted Successfully!");
+    gotoPage(4); // move to admin after submission
+  }
+
+  function resolveReport(i){reports[i].status="Resolved";renderReports();updateCharts();}
+  function renderReports(){let allHtml="";reports.forEach((r,i)=>{allHtml+=`<div class="report" style="margin:1rem 0;padding:1rem;background:rgba(255,255,255,0.08);border-radius:12px;">
+      <p><b>${r.description}</b></p>
+      <small>${r.category} | ${r.location}</small><br>
+      Status: <b>${r.status}</b><br>
+      <button class="btn" onclick="resolveReport(${i})">Resolve</button>
+    </div>`;});
+    document.getElementById('allReports').innerHTML=allHtml||"<p>No reports submitted</p>";}
+  let categoryChart,statusChart;
+  function updateCharts(){const categories={},statuses={Submitted:0,Resolved:0};
+    reports.forEach(r=>{categories[r.category]=(categories[r.category]||0)+1;statuses[r.status]++;});
+    if(categoryChart)categoryChart.destroy();
+    categoryChart=new Chart(document.getElementById('categoryChart'),{type:'doughnut',
+      data:{labels:Object.keys(categories),datasets:[{data:Object.values(categories),backgroundColor:["#ff4d4d","#ffcc00","#00e5ff"]}]}});
+    if(statusChart)statusChart.destroy();
+    statusChart=new Chart(document.getElementById('statusChart'),{type:'bar',
+      data:{labels:Object.keys(statuses),datasets:[{data:Object.values(statuses),backgroundColor:["#ffcc00","#00e676"]}]},
+      options:{plugins:{legend:{display:false}}}});}
+</script>
+</body>
+</html>

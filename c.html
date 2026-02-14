@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Civic Portal 3D + Media</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vanta/dist/vanta.net.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDYrlBhXxaF18OK1w8O1dTY9A8MzhEkM88&libraries=places" async defer></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Poppins',sans-serif;background:#0d0d0d;color:#fff;min-height:100vh}
+#bg{position:fixed;inset:0;z-index:-1}
+header{padding:24px;text-align:center;font-family:'Orbitron',sans-serif;background:rgba(0,0,0,0.7);border-bottom:1px solid rgba(255,255,255,0.1)}
+header h1{font-size:26px;background:linear-gradient(90deg,#ff4d4d,#ffcc00,#00e5ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:flex;align-items:center;justify-content:center;gap:12px}
+.header-logo{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#ff4d4d,#00e5ff);display:flex;align-items:center;justify-content:center}
+.header-logo i{font-size:20px}
+
+.card{max-width:900px;margin:20px auto;padding:25px;border-radius:16px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,0.3)}
+.card-title{font-family:'Orbitron',sans-serif;margin-bottom:15px;display:flex;align-items:center;gap:10px;color:#00e5ff}
+.card-title i{font-size:22px}
+
+input,select,textarea,button{width:100%;padding:12px;border-radius:10px;border:none;margin-top:10px;background:rgba(255,255,255,0.06);color:#fff;font-size:15px}
+input:focus,select:focus,textarea:focus{outline:1px solid #00e5ff}
+.btn{background:linear-gradient(90deg,#ff4d4d,#00e5ff);cursor:pointer;box-shadow:0 6px 18px rgba(0,229,255,0.08);font-weight:600;transition:all 0.3s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,229,255,0.12)}
+.btn-secondary{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.1)}
+.btn-danger{background:#b71c1c}
+.small{font-size:13px;color:#ddd;margin-top:8px}
+.hidden{display:none}
+.upload-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.preview{margin-top:8px}
+img,video,audio{max-width:100%;border-radius:8px}
+.controls{display:flex;gap:10px;margin-top:8px}
+.reports-list > .report{margin-top:12px;padding:12px;border-radius:10px;background:rgba(255,255,255,0.03);border-left:3px solid #00e5ff}
+.error{color:#ff6b6b;font-size:14px;margin-top:8px}
+.success{color:#00e676;font-size:14px;margin-top:8px}
+
+/* Admin Dashboard Styles */
+.admin-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.admin-stats{display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:15px;margin-bottom:25px}
+.stat-card{padding:15px;border-radius:10px;background:rgba(255,255,255,0.03);text-align:center}
+.stat-card h3{font-size:14px;color:#aaa;margin-bottom:8px}
+.stat-card .number{font-size:28px;font-weight:bold;color:#00e5ff}
+.status-badge{padding:4px 10px;border-radius:20px;font-size:12px;display:inline-block;margin-top:5px}
+.status-submitted{background:rgba(255,77,77,0.2);color:#ff4d4d}
+.status-accepted{background:rgba(255,204,0,0.2);color:#ffcc00}
+.status-progress{background:rgba(0,229,255,0.2);color:#00e5ff}
+.status-resolved{background:rgba(0,230,118,0.2);color:#00e676}
+
+/* Improved location selector */
+.location-selector{display:flex;gap:10px;margin-top:10px}
+.location-selector button{width:auto;padding:8px 15px}
+.map-container{position:relative}
+.map-overlay{position:absolute;top:10px;left:10px;z-index:10;background:rgba(0,0,0,0.7);padding:8px;border-radius:8px;display:flex;gap:5px}
+.map-overlay button{padding:5px 10px;font-size:12px;margin:0}
+
+/* Classic layout improvements */
+.form-group{margin-bottom:15px}
+.form-group label{display:block;margin-bottom:5px;color:#ccc}
+.role-selector{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:20px}
+.role-card{padding:20px;text-align:center;border-radius:12px;background:rgba(255,255,255,0.03);cursor:pointer;transition:all 0.3s;border:1px solid rgba(255,255,255,0.05)}
+.role-card:hover{transform:translateY(-5px);background:rgba(255,255,255,0.05);border-color:rgba(0,229,255,0.2)}
+.role-card i{font-size:32px;margin-bottom:10px;color:#00e5ff}
+.role-card h3{font-family:'Orbitron',sans-serif;margin-bottom:8px}
+
+@media(max-width:720px){
+    .card{margin:12px;padding:18px}
+    .role-selector{grid-template-columns:1fr}
+    .admin-stats{grid-template-columns:1fr 1fr}
+    .location-selector{flex-direction:column}
+    .location-selector button{width:100%}
+}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<header>
+    <h1><div class="header-logo"><i class="fas fa-city"></i></div> Futuristic Civic Portal</h1>
+</header>
+
+<div id="page0" class="card">
+    <h2 class="card-title"><i class="fas fa-door-open"></i> Welcome to Civic Portal</h2>
+    <p class="small">Choose your role to continue</p>
+    
+    <div class="role-selector">
+        <div class="role-card" onclick="goto('userLogin')">
+            <i class="fas fa-user"></i>
+            <h3>Citizen User</h3>
+            <p class="small">Report issues, track status</p>
+        </div>
+        <div class="role-card" onclick="goto('adminLogin')">
+            <i class="fas fa-shield-alt"></i>
+            <h3>Administrator</h3>
+            <p class="small">Manage reports, view analytics</p>
+        </div>
+    </div>
+</div>
+
+<div id="userLogin" class="card hidden">
+    <h2 class="card-title"><i class="fas fa-sign-in-alt"></i> Citizen Sign In</h2>
+    <div id="g_id_onload"
+         data-client_id="793041025915-pkcm2prjjncufb4h9e58e47dmb59o7s1.apps.googleusercontent.com"
+         data-callback="handleCredentialResponse"
+         data-auto_prompt="false">
+    </div>
+    <div class="g_id_signin" data-type="standard" data-size="large" data-theme="filled_black" data-text="sign_in_with" data-shape="rectangular" data-logo_alignment="left"></div>
+    <p class="small">After signing in you'll be taken to the citizen portal</p>
+    <p class="small"><a href="#" style="color:#00e5ff" onclick="goto('page0')"><i class="fas fa-arrow-left"></i> Back to Role Selection</a></p>
+</div>
+
+<div id="adminLogin" class="card hidden">
+    <h2 class="card-title"><i class="fas fa-lock"></i> Administrator Access</h2>
+    <div class="form-group">
+        <label for="adminId"><i class="fas fa-id-card"></i> Admin ID</label>
+        <input id="adminId" placeholder="Enter your admin ID">
+    </div>
+    <div class="form-group">
+        <label for="adminPass"><i class="fas fa-key"></i> Password</label>
+        <input id="adminPass" placeholder="Enter your password" type="password">
+    </div>
+    <div style="display:flex;gap:10px;margin-top:20px">
+        <button class="btn" onclick="adminLogin()"><i class="fas fa-unlock"></i> Login</button>
+        <button class="btn btn-secondary" onclick="goto('page0')"><i class="fas fa-times"></i> Cancel</button>
+    </div>
+    <p id="adminError" class="error hidden"><i class="fas fa-exclamation-circle"></i> Incorrect ID or Password</p>
+</div>
+
+<div id="page3" class="card hidden">
+    <h2 class="card-title"><i class="fas fa-exclamation-circle"></i> Report an Issue</h2>
+    
+    <div class="form-group">
+        <label for="issueDesc"><i class="fas fa-align-left"></i> Issue Description</label>
+        <textarea id="issueDesc" placeholder="Describe the issue in detail..." rows="3"></textarea>
+    </div>
+    
+    <div class="form-group">
+        <label for="issueCat"><i class="fas fa-tag"></i> Category</label>
+        <select id="issueCat">
+            <option value="">Select category</option>
+            <option>Electricity</option>
+            <option>Water</option>
+            <option>Streetlight</option>
+            <option>Road</option>
+            <option>Sanitation</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label><i class="fas fa-map-marker-alt"></i> Problem Location</label>
+        <p class="small">Search for location or click directly on the map</p>
+        <input id="locationSearch" placeholder="Search for location...">
+        
+        <div class="location-selector">
+            <button class="btn-secondary" onclick="useCurrentLocation()"><i class="fas fa-location-arrow"></i> Use My Location</button>
+            <button class="btn-secondary" onclick="clearLocation()"><i class="fas fa-times"></i> Clear</button>
+        </div>
+        
+        <div class="map-container">
+            <div id="map" style="height:250px;margin-top:8px;border-radius:8px;overflow:hidden"></div>
+            <div class="map-overlay">
+                <button class="btn-secondary" onclick="zoomIn()"><i class="fas fa-plus"></i></button>
+                <button class="btn-secondary" onclick="zoomOut()"><i class="fas fa-minus"></i></button>
+            </div>
+        </div>
+        
+        <textarea id="locationTxt" placeholder="Additional location details..." rows="2" style="margin-top:10px"></textarea>
+    </div>
+
+    <div class="form-group">
+        <label><i class="fas fa-camera"></i> Image Evidence</label>
+        <p class="small">Upload an image or capture using your camera</p>
+        <div class="upload-row">
+            <input id="imgUpload" type="file" accept="image/*" capture="environment">
+            <button class="btn" id="startCamBtn" type="button"><i class="fas fa-camera"></i> Start Camera</button>
+            <button class="btn btn-danger hidden" id="removeImgBtn" type="button"><i class="fas fa-trash"></i> Remove</button>
+        </div>
+        <video id="imgVideo" class="hidden preview" autoplay playsinline style="max-height:300px"></video>
+        <div class="controls hidden" id="imgCamControls">
+            <button class="btn" id="takePhotoBtn" type="button"><i class="fas fa-camera"></i> Capture</button>
+            <button class="btn" id="stopCamBtn" type="button"><i class="fas fa-stop"></i> Stop</button>
+        </div>
+        <canvas id="imgCanvas" class="hidden"></canvas>
+        <img id="imgPreview" class="hidden preview" alt="image preview">
+    </div>
+
+    <div class="form-group">
+        <label><i class="fas fa-video"></i> Video Evidence</label>
+        <p class="small">Upload a video or record using your camera</p>
+        <div class="upload-row">
+            <input id="vidUpload" type="file" accept="video/*" capture="camcorder">
+            <button class="btn" id="startVidRec" type="button"><i class="fas fa-video"></i> Record Video</button>
+            <button class="btn hidden" id="stopVidRec" type="button"><i class="fas fa-stop"></i> Stop</button>
+            <button class="btn btn-danger hidden" id="removeVidBtn" type="button"><i class="fas fa-trash"></i> Remove</button>
+        </div>
+        <video id="vidPreview" class="hidden preview" controls style="max-height:300px"></video>
+    </div>
+
+    <div class="form-group">
+        <label><i class="fas fa-microphone"></i> Audio Notes</label>
+        <p class="small">Upload audio or record using your microphone</p>
+        <div class="upload-row">
+            <input id="audUpload" type="file" accept="audio/*" capture="microphone">
+            <button class="btn" id="startAudRec" type="button"><i class="fas fa-microphone"></i> Record Audio</button>
+            <button class="btn hidden" id="stopAudRec" type="button"><i class="fas fa-stop"></i> Stop</button>
+            <button class="btn btn-danger hidden" id="removeAudBtn" type="button"><i class="fas fa-trash"></i> Remove</button>
+        </div>
+        <audio id="audPreview" class="hidden preview" controls></audio>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:20px">
+        <button class="btn" onclick="submitReport()"><i class="fas fa-paper-plane"></i> Submit Report</button>
+        <button class="btn btn-secondary" onclick="logoutUser()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+    </div>
+    <div id="submitMsg" class="success hidden"><i class="fas fa-check-circle"></i> Report submitted successfully!</div>
+    <div id="submitError" class="error hidden"><i class="fas fa-exclamation-circle"></i> Error submitting report</div>
+    
+    <h3 class="card-title" style="margin-top:30px"><i class="fas fa-history"></i> My Reports</h3>
+    <div id="userReports" class="reports-list"></div>
+</div>
+
+<div id="page4" class="card hidden">
+    <div class="admin-header">
+        <h2 class="card-title"><i class="fas fa-tachometer-alt"></i> Admin Dashboard</h2>
+        <button class="btn btn-secondary" onclick="logoutUser()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+    </div>
+    
+    <div class="admin-stats">
+        <div class="stat-card">
+            <h3>Total Reports</h3>
+            <div class="number" id="totalReports">0</div>
+        </div>
+        <div class="stat-card">
+            <h3>Submitted</h3>
+            <div class="number" id="submittedCount">0</div>
+        </div>
+        <div class="stat-card">
+            <h3>In Progress</h3>
+            <div class="number" id="progressCount">0</div>
+        </div>
+        <div class="stat-card">
+            <h3>Resolved</h3>
+            <div class="number" id="resolvedCount">0</div>
+        </div>
+    </div>
+    
+    <h3 class="card-title"><i class="fas fa-chart-bar"></i> Analytics Overview</h3>
+    <canvas id="statusChart" style="margin-top:8px;margin-bottom:25px"></canvas>
+    
+    <h3 class="card-title"><i class="fas fa-list"></i> All Reports</h3>
+    <div id="allReports" class="reports-list"></div>
+    
+    <div style="margin-top:20px">
+        <button class="btn btn-secondary" onclick="goto('page0')"><i class="fas fa-arrow-left"></i> Back to Role Select</button>
+    </div>
+</div>
+
+<script>
+// Mock data storage for demonstration
+let mockReports = [];
+
+// --------------------- VANTA background ---------------------
+VANTA.NET({ el:"#bg", mouseControls:true, touchControls:true, minHeight:200, minWidth:200, scale:1.0, scaleMobile:1.0, color:0xff4d4d, backgroundColor:0x0d0d0d, points:12, maxDistance:22, spacing:18 });
+
+// --------------------- Navigation ---------------------
+function goto(id){
+    const pages=['page0','userLogin','adminLogin','page3','page4'];
+    pages.forEach(p=>{document.getElementById(p).classList.add('hidden');});
+    document.getElementById(id).classList.remove('hidden');
+    
+    if(id === 'userLogin') {
+        setTimeout(initializeGoogleSignIn, 100);
+    }
+    
+    if(id==='page3'){ 
+        loadUserReports(); 
+        setTimeout(()=>{ 
+            if(typeof initMap==='function') initMap(); 
+        },300);
+    }
+    if(id==='page4'){ 
+        loadAllReports(); 
+        updateAdminStats();
+    }
+}
+
+// Initialize Google Sign-In
+function initializeGoogleSignIn() {
+    if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
+        google.accounts.id.initialize({
+            client_id: "793041025915-pkcm2prjjncufb4h9e58e47dmb59o7s1.apps.googleusercontent.com",
+            callback: handleCredentialResponse
+        });
+        
+        google.accounts.id.renderButton(
+            document.querySelector("#userLogin .g_id_signin"),
+            { theme: "filled_black", size: "large", type: "standard" }
+        );
+    } else {
+        setTimeout(initializeGoogleSignIn, 200);
+    }
+}
+
+// --------------------- Google Sign-in ---------------------
+let currentUserEmail=null;
+let currentUserToken=null;
+function decodeJwt(token){try{const base64Url=token.split('.')[1];const base64=base64Url.replace(/-/g,'+').replace(/_/g,'/');const jsonPayload=decodeURIComponent(atob(base64).split('').map(c=>'%' + ('00'+c.charCodeAt(0).toString(16)).slice(-2)).join(''));return JSON.parse(jsonPayload);}catch(e){return null;}}
+function handleCredentialResponse(response){
+    const data=decodeJwt(response.credential);
+    if(data&&data.email){
+        currentUserEmail=data.email;
+        currentUserToken=response.credential;
+        goto('page3');
+    }else{
+        alert('Google sign-in failed.');
+    }
+}
+
+// --------------------- Admin Login ---------------------
+function adminLogin(){
+    const id=document.getElementById('adminId').value.trim();
+    const pass=document.getElementById('adminPass').value.trim();
+    const err=document.getElementById('adminError');
+    
+    if(id==='civic01'&&pass==='admin45'){
+        err.classList.add('hidden');
+        document.getElementById('adminId').value='';
+        document.getElementById('adminPass').value='';
+        currentUserToken = "admin_token";
+        goto('page4');
+    }else{
+        err.classList.remove('hidden');
+    }
+}
+
+// --------------------- Mock API Functions ---------------------
+const API_DELAY = 500;
+
+async function getUserReports() {
+    return new Promise(resolve => {
+        setTimeout(() => {
+            resolve(mockReports.filter(r => r.user === currentUserEmail));
+        }, API_DELAY);
+    });
+}
+
+async function getAllReports() {
+    return new Promise(resolve => {
+        setTimeout(() => {
+            resolve(mockReports);
+        }, API_DELAY);
+    });
+}
+
+async function submitReportToAPI(report) {
+    return new Promise((resolve, reject) => {
+        setTimeout(() => {
+            if (Math.random() > 0.2) {
+                const newReport = {
+                    ...report,
+                    id: Date.now() + Math.floor(Math.random() * 1000),
+                    createdAt: new Date().toISOString()
+                };
+                mockReports.push(newReport);
+                resolve(newReport);
+            } else {
+                reject(new Error("Server error: Could not submit report"));
+            }
+        }, API_DELAY);
+    });
+}
+
+async function updateReportStatus(reportId, status) {
+    return new Promise((resolve, reject) => {
+        setTimeout(() => {
+            const report = mockReports.find(r => r.id == reportId);
+            if (report) {
+                report.status = status;
+                resolve({id: reportId, status});
+            } else {
+                reject(new Error("Report not found"));
+            }
+        }, API_DELAY);
+    });
+}
+
+async function deleteReport(reportId) {
+    return new Promise((resolve, reject) => {
+        setTimeout(() => {
+            const initialLength = mockReports.length;
+            mockReports = mockReports.filter(r => r.id != reportId);
+            if (mockReports.length < initialLength) {
+                resolve({id: reportId, deleted: true});
+            } else {
+                reject(new Error("Report not found"));
+            }
+        }, API_DELAY);
+    });
+}
+
+async function getAnalyticsData() {
+    return new Promise(resolve => {
+        setTimeout(() => {
+            const data = {};
+            mockReports.forEach(r => {
+                data[r.status] = (data[r.status] || 0) + 1;
+            });
+            const statuses = ['Submitted', 'Accepted', 'In Progress', 'Resolved'];
+            const finalData = {};
+            statuses.forEach(s => {
+                finalData[s] = data[s] || 0;
+            });
+            resolve(finalData);
+        }, API_DELAY);
+    });
+}
+
+// --------------------- Maps ---------------------
+let map, marker, geocoder;
+function initMap(){
+    const el=document.getElementById('map'); if(!el) return;
+    if(map) return;
+    geocoder=new google.maps.Geocoder();
+    const defaultPos={lat:28.6139,lng:77.2090};
+    map=new google.maps.Map(el,{center:defaultPos,zoom:12,styles: [
+        {elementType: "geometry", stylers: [{color: "#242f3e"}]},
+        {elementType: "labels.text.stroke", stylers: [{color: "#242f3e"}]},
+        {elementType: "labels.text.fill", stylers: [{color: "#746855"}]},
+        {featureType: "administrative.locality", elementType: "labels.text.fill", stylers: [{color: "#d59563"}]},
+        {featureType: "poi", elementType: "labels.text.fill", stylers: [{color: "#d59563"}]},
+        {featureType: "poi.park", elementType: "geometry", stylers: [{color: "#263c3f"}]},
+        {featureType: "poi.park", elementType: "labels.text.fill", stylers: [{color: "#6b9a76"}]},
+        {featureType: "road", elementType: "geometry", stylers: [{color: "#38414e"}]},
+        {featureType: "road", elementType: "geometry.stroke", stylers: [{color: "#212a37"}]},
+        {featureType: "road", elementType: "labels.text.fill", stylers: [{color: "#9ca5b3"}]},
+        {featureType: "road.highway", elementType: "geometry", stylers: [{color: "#746855"}]},
+        {featureType: "road.highway", elementType: "geometry.stroke", stylers: [{color: "#1f2835"}]},
+        {featureType: "road.highway", elementType: "labels.text.fill", stylers: [{color: "#f3d19c"}]},
+        {featureType: "water", elementType: "geometry", stylers: [{color: "#17263c"}]},
+        {featureType: "water", elementType: "labels.text.fill", stylers: [{color: "#515c6d"}]},
+        {featureType: "water", elementType: "labels.text.stroke", stylers: [{color: "#17263c"}]}
+    ]});
+    marker=new google.maps.Marker({map,position:defaultPos,draggable:true,icon: {
+        url: "https://maps.google.com/mapfiles/ms/icons/red-dot.png"
+    }});
+    const input=document.getElementById('locationSearch');
+    const autocomplete=new google.maps.places.Autocomplete(input);
+    autocomplete.bindTo('bounds',map);
+    autocomplete.addListener('place_changed',()=>{
+        const place=autocomplete.getPlace();if(!place.geometry) return;
+        map.setCenter(place.geometry.location);map.setZoom(15);
+        marker.setPosition(place.geometry.location);
+        input.dataset.lat=place.geometry.location.lat();
+        input.dataset.lng=place.geometry.location.lng();
+        document.getElementById('locationTxt').value = place.formatted_address;
+    });
+    marker.addListener('dragend',()=>{
+        const pos=marker.getPosition();
+        geocoder.geocode({location:pos},(results,status)=>{if(status==='OK'&&results[0]){
+            input.value=results[0].formatted_address;
+            document.getElementById('locationTxt').value = results[0].formatted_address;
+            input.dataset.lat=pos.lat();
+            input.dataset.lng=pos.lng();
+        }});
+    });
+    map.addListener('click',(e)=>{
+        marker.setPosition(e.latLng);
+        geocoder.geocode({location:e.latLng},(results,status)=>{if(status==='OK'&&results[0]){
+            input.value=results[0].formatted_address;
+            document.getElementById('locationTxt').value = results[0].formatted_address;
+            input.dataset.lat=e.latLng.lat();
+            input.dataset.lng=e.latLng.lng();
+        }});
+    });
+}
+
+// Map helper functions
+function zoomIn() {
+    if (map) map.setZoom(map.getZoom() + 1);
+}
+
+function zoomOut() {
+    if (map) map.setZoom(map.getZoom() - 1);
+}
+
+function useCurrentLocation() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const pos = {
+                    lat: position.coords.latitude,
+                    lng: position.coords.longitude
+                };
+                marker.setPosition(pos);
+                map.setCenter(pos);
+                map.setZoom(15);
+                
+                geocoder.geocode({location: pos}, (results, status) => {
+                    if (status === 'OK' && results[0]) {
+                        document.getElementById('locationSearch').value = results[0].formatted_address;
+                        document.getElementById('locationTxt').value = results[0].formatted_address;
+                        document.getElementById('locationSearch').dataset.lat = pos.lat;
+                        document.getElementById('locationSearch').dataset.lng = pos.lng;
+                    }
+                });
+            },
+            () => {
+                alert('Error: The Geolocation service failed or your browser doesn\'t support geolocation.');
+            }
+        );
+    } else {
+        alert('Your browser doesn\'t support geolocation.');
+    }
+}
+
+function clearLocation() {
+    document.getElementById('locationSearch').value = '';
+    document.getElementById('locationTxt').value = '';
+    delete document.getElementById('locationSearch').dataset.lat;
+    delete document.getElementById('locationSearch').dataset.lng;
+    if (marker) marker.setPosition({lat: 28.6139, lng: 77.2090});
+    if (map) map.setCenter({lat: 28.6139, lng: 77.2090});
+}
+
+// --------------------- Media Capture ---------------------
+let camStream=null, vidRecorder=null, vidChunks=[], audRecorder=null, audChunks=[];
+
+const imgVideo=document.getElementById('imgVideo');
+const imgCanvas=document.getElementById('imgCanvas');
+const imgPreview=document.getElementById('imgPreview');
+const removeImgBtn=document.getElementById('removeImgBtn');
+
+document.getElementById('startCamBtn').onclick=async()=>{
+    try {
+        camStream=await navigator.mediaDevices.getUserMedia({video:true});
+        imgVideo.srcObject=camStream;
+        imgVideo.classList.remove('hidden');
+        document.getElementById('imgCamControls').classList.remove('hidden');
+    } catch(err) {
+        alert('Error accessing camera: ' + err.message);
+    }
+};
+document.getElementById('takePhotoBtn').onclick=()=>{
+    imgCanvas.width=imgVideo.videoWidth; 
+    imgCanvas.height=imgVideo.videoHeight;
+    imgCanvas.getContext('2d').drawImage(imgVideo,0,0);
+    imgPreview.src=imgCanvas.toDataURL('image/png'); 
+    imgPreview.classList.remove('hidden');
+    removeImgBtn.classList.remove('hidden');
+};
+document.getElementById('stopCamBtn').onclick=()=>{
+    if(camStream){camStream.getTracks().forEach(t=>t.stop()); camStream=null;}
+    imgVideo.classList.add('hidden'); 
+    document.getElementById('imgCamControls').classList.add('hidden');
+};
+
+removeImgBtn.onclick=()=>{
+    imgPreview.classList.add('hidden'); 
+    removeImgBtn.classList.add('hidden');
+    imgPreview.src = '';
+};
+
+document.getElementById('imgUpload').addEventListener('change', function(e) {
+    if (e.target.files && e.target.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            imgPreview.src = event.target.result;
+            imgPreview.classList.remove('hidden');
+            removeImgBtn.classList.remove('hidden');
+        }
+        reader.readAsDataURL(e.target.files[0]);
+    }
+});
+
+const vidPreview=document.getElementById('vidPreview');
+const removeVidBtn=document.getElementById('removeVidBtn');
+
+document.getElementById('startVidRec').onclick=async()=>{
+    const stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+    vidRecorder=new MediaRecorder(stream); vidChunks=[];
+    vidRecorder.ondataavailable=e=>vidChunks.push(e.data);
+    vidRecorder.onstop=()=>{
+        const videoBlob = new Blob(vidChunks,{type:'video/webm'});
+        vidPreview.src=URL.createObjectURL(videoBlob); 
+        vidPreview.classList.remove('hidden'); 
+        removeVidBtn.classList.remove('hidden');
+    };
+    vidRecorder.start();
+    document.getElementById('stopVidRec').classList.remove('hidden'); 
+    document.getElementById('startVidRec').classList.add('hidden');
+};
+
+document.getElementById('stopVidRec').onclick=()=>{
+    if(vidRecorder){vidRecorder.stop(); vidRecorder=null;}
+    document.getElementById('stopVidRec').classList.add('hidden'); 
+    document.getElementById('startVidRec').classList.remove('hidden');
+};
+
+removeVidBtn.onclick=()=>{
+    vidPreview.classList.add('hidden'); 
+    removeVidBtn.classList.add('hidden');
+    vidPreview.src = '';
+};
+
+document.getElementById('vidUpload').addEventListener('change', function(e) {
+    if (e.target.files && e.target.files[0]) {
+        vidPreview.src = URL.createObjectURL(e.target.files[0]);
+        vidPreview.classList.remove('hidden');
+        removeVidBtn.classList.remove('hidden');
+    }
+});
+
+const audPreview=document.getElementById('audPreview');
+const removeAudBtn=document.getElementById('removeAudBtn');
+
+document.getElementById('startAudRec').onclick=async()=>{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    audRecorder=new MediaRecorder(stream); audChunks=[];
+    audRecorder.ondataavailable=e=>audChunks.push(e.data);
+    audRecorder.onstop=()=>{
+        const audioBlob = new Blob(audChunks,{type:'audio/webm'});
+        audPreview.src=URL.createObjectURL(audioBlob); 
+        audPreview.classList.remove('hidden'); 
+        removeAudBtn.classList.remove('hidden');
+    };
+    audRecorder.start();
+    document.getElementById('stopAudRec').classList.remove('hidden'); 
+    document.getElementById('startAudRec').classList.add('hidden');
+};
+
+document.getElementById('stopAudRec').onclick=()=>{
+    if(audRecorder){audRecorder.stop(); audRecorder=null;}
+    document.getElementById('stopAudRec').classList.add('hidden'); 
+    document.getElementById('startAudRec').classList.remove('hidden');
+};
+
+removeAudBtn.onclick=()=>{
+    audPreview.classList.add('hidden'); 
+    removeAudBtn.classList.add('hidden');
+    audPreview.src = '';
+};
+
+document.getElementById('audUpload').addEventListener('change', function(e) {
+    if (e.target.files && e.target.files[0]) {
+        audPreview.src = URL.createObjectURL(e.target.files[0]);
+        audPreview.classList.remove('hidden');
+        removeAudBtn.classList.remove('hidden');
+    }
+});
+
+// --------------------- Submit report ---------------------
+async function submitReport(){
+    if(!currentUserEmail || !currentUserToken){
+        alert('Please sign in first'); 
+        goto('userLogin'); 
+        return;
+    }
+    
+    const desc=document.getElementById('issueDesc').value.trim();
+    const cat=document.getElementById('issueCat').value;
+    const loc=document.getElementById('locationTxt').value.trim();
+    const lat=document.getElementById('locationSearch').dataset.lat||null;
+    const lng=document.getElementById('locationSearch').dataset.lng||null;
+    
+    if(!desc||!cat||!loc){
+        alert('Please fill in description, category, and location details'); 
+        return;
+    }

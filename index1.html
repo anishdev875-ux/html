@@ -1,0 +1,35 @@
+<!-- index1.html -->
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Citizen Issue Dashboard</title>
+  <style>
+    body { font-family: Arial; margin: 20px; }
+    .report { border: 1px solid #ccc; padding: 10px; margin-bottom: 10px; }
+    img { width: 200px; }
+  </style>
+</head>
+<body>
+  <h1>Submitted Issues</h1>
+  <div id="report-list"></div>
+
+  <script>
+    // Simulated fetch (since we didn’t build a GET endpoint in Flask yet)
+    const reports = [
+      { description: "Pothole on Main Street", image: "uploads/pothole.jpg" },
+      { description: "Graffiti on wall", image: "uploads/graffiti.jpg" }
+    ];
+
+    const container = document.getElementById('report-list');
+    reports.forEach(report => {
+      const div = document.createElement('div');
+      div.className = 'report';
+      div.innerHTML = `
+        <p>${report.description}</p>
+        <img src="${report.image}" alt="Issue photo">
+      `;
+      container.appendChild(div);
+    });
+  </script>
+</body>
+</html>
